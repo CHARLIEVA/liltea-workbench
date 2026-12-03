@@ -26,7 +26,8 @@ jobs:
     if: >-
       github.repository == 'CHARLIEVA/liltea-workbench' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || vars.MACOS_AUTO_RELEASE == 'true')
-    runs-on: macos-15
+    # The bundled Apple Speech helper compiles against the macOS 26 SDK.
+    runs-on: macos-26
     timeout-minutes: 60
     outputs:
       tag: ${{ steps.candidate.outputs.tag }}
