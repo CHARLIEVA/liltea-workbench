@@ -285,7 +285,7 @@ it("places each card's prompt cache immediately to the left of the activity time
   const hit = {
     ...threadShell(activeProject.id, 1),
     updatedAt: "2025-12-31T23:57:00.000Z",
-    promptCache: { hitAt: "2025-12-31T23:57:00.000Z" },
+    promptCache: { hitAt: "2025-12-31T23:25:00.000Z" },
   };
   const noCache = threadShell(activeProject.id, 2);
   const threadRef = scopeThreadRef(activeProject.environmentId, warm.id);

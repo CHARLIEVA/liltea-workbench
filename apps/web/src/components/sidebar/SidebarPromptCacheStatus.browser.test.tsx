@@ -20,3 +20,25 @@ it("removes the countdown at the exact expiry before the next minute tick", asyn
   await act(() => vi.advanceTimersByTime(10_000));
   await expect.element(status).not.toBeInTheDocument();
 });
+
+it("shows an estimated countdown for 30 minutes, then keeps a gray hit marker", async () => {
+  const now = Date.parse("2026-12-03T07:00:00.000Z");
+  using _timers = fakeTimers({ now });
+  await using screen = await render(
+    <SidebarPromptCacheStatus
+      environmentId={EnvironmentId.make("cache-test")}
+      timestampFormat="24-hour"
+      cache={{ hitAt: new Date(now).toISOString() }}
+    />,
+    { router: false },
+  );
+  const status = screen.getByTestId("sidebar-prompt-cache-status");
+  await expect.element(status).toHaveTextContent("30m");
+  expect(status.element()).toHaveClass("text-success-foreground");
+  await act(() => vi.advanceTimersByTime(30 * 60_000 - 1));
+  await expect.element(status).toHaveTextContent("1m");
+  await act(() => vi.advanceTimersByTime(1));
+  await expect.element(status).toBeVisible();
+  expect(status.element().textContent).toBe("");
+  expect(status.element()).toHaveClass("text-secondary-label");
+});

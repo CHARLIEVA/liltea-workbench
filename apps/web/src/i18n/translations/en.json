@@ -13030,6 +13030,7 @@
   ],
   "acd98b285ea6e467": "Cache · about {minutes}m left",
   "212eb332b0636c44": "Prompt cache is estimated to expire at {time}.",
+  "d9a688db25a7e5c9": "Last cache hit at {time}. The countdown uses a 30-minute estimate.",
   "dc55399296f5a378": "Cache hit · {time}",
   "d974f622bb0b1170": "The last reported usage included a prompt cache hit. Expiry is unknown."
 }

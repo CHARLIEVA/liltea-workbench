@@ -10,6 +10,8 @@ import { useNowMinute } from "../../hooks/useNowMinute";
 import { formatDateTimeTimestamp, formatShortTimestamp } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+const ESTIMATED_CACHE_LIFETIME_MS = 30 * 60_000;
+
 export function SidebarPromptCacheStatus({
   cache,
   environmentId,
@@ -22,16 +24,22 @@ export function SidebarPromptCacheStatus({
   const gt = useGT();
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
-  const expiry = "expiresAt" in cache ? Date.parse(cache.expiresAt) : NaN;
+  const expiry =
+    "expiresAt" in cache
+      ? Date.parse(cache.expiresAt)
+      : Date.parse(cache.hitAt) + ESTIMATED_CACHE_LIFETIME_MS;
   const localExpiry = Number.isFinite(expiry) ? expiry - toServerClock(environmentId, 0) : null;
   const expired = useDeadlinePassed(localExpiry);
 
+  const minutes =
+    localExpiry !== null && !expired
+      ? Math.max(1, Math.floor((localExpiry - nowMs) / 60_000))
+      : null;
+
   let label: string;
   let description: string;
-  let minutes: number | null = null;
   if ("expiresAt" in cache) {
-    if (localExpiry === null || expired) return null;
-    minutes = Math.max(1, Math.floor((localExpiry - nowMs) / 60_000));
+    if (minutes === null) return null;
     label = gt("Cache · about {minutes}m left", { minutes });
     description = gt("Prompt cache is estimated to expire at {time}.", {
       time: formatShortTimestamp(cache.expiresAt, timestampFormat),
@@ -39,8 +47,15 @@ export function SidebarPromptCacheStatus({
   } else {
     const time = formatDateTimeTimestamp(cache.hitAt, timestampFormat);
     if (!time) return null;
-    label = gt("Cache hit · {time}", { time });
-    description = gt("The last reported usage included a prompt cache hit. Expiry is unknown.");
+    if (minutes !== null) {
+      label = gt("Cache · about {minutes}m left", { minutes });
+      description = gt("Last cache hit at {time}. The countdown uses a 30-minute estimate.", {
+        time,
+      });
+    } else {
+      label = gt("Cache hit · {time}", { time });
+      description = gt("The last reported usage included a prompt cache hit. Expiry is unknown.");
+    }
   }
 
   return (

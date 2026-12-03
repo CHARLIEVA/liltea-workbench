@@ -13028,6 +13028,7 @@
   ],
   "acd98b285ea6e467": "Cache · cirka {minutes} min kvar",
   "212eb332b0636c44": "Promptcachen beräknas upphöra att gälla kl. {time}.",
+  "d9a688db25a7e5c9": "Senaste cacheträff vid {time}. Nedräkningen bygger på en uppskattning på 30 minuter.",
   "dc55399296f5a378": "Cacheträff · {time}",
   "d974f622bb0b1170": "Den senaste användningsrapporten innehöll en träff i promptcachen. Utgångstiden är okänd."
 }

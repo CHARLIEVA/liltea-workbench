@@ -13021,6 +13021,7 @@
   ],
   "acd98b285ea6e467": "Cache · environ {minutes} min restantes",
   "212eb332b0636c44": "Le cache des invites devrait expirer à {time}.",
+  "d9a688db25a7e5c9": "Dernier accès au cache à {time}. Le compte à rebours repose sur une estimation de 30 minutes.",
   "dc55399296f5a378": "Cache utilisé · {time}",
   "d974f622bb0b1170": "Le dernier relevé d’utilisation indique un accès au cache des invites. Son heure d’expiration est inconnue."
 }
