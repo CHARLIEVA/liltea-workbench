@@ -4197,6 +4197,31 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         },
       });
       assert.isUndefined(yield* summarizeCache);
+
+      yield* projectionStore.apply({
+        id: EventId.make("event:provider-usage-reload:turn-usage"),
+        type: "provider-turn.updated",
+        threadId,
+        nodeId,
+        driver,
+        occurredAt: now,
+        payload: {
+          ...providerTurn,
+          id: ProviderTurnId.make("provider-turn:provider-usage-reload:turn-usage"),
+          ordinal: 3,
+          status: "completed",
+          completedAt: now,
+          turnTokenUsage: {
+            usageScope: "main_agent",
+            usageStatus: "complete",
+            hasSubagents: false,
+            cachedInputTokens: 4_000,
+            inputTokens: 16_000,
+            outputTokens: 2_000,
+          },
+        },
+      });
+      assert.deepEqual(yield* summarizeCache, { hitAt: DateTime.formatIso(now) });
     }),
   );
 

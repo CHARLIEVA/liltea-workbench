@@ -1889,10 +1889,17 @@ export function threadShellFromProjection(
     }
   }
   const cacheUsage = latestProviderTurn?.tokenUsage;
-  const promptCache = promptCacheForShell(
-    cacheUsage?.promptCacheExpiresAt,
-    (cacheUsage?.cachedInputTokens ?? 0) > 0 ? cacheUsage?.updatedAt : undefined,
-  );
+  let cacheHitAt: string | undefined;
+  if ((cacheUsage?.cachedInputTokens ?? 0) > 0) {
+    cacheHitAt = cacheUsage?.updatedAt;
+  } else if (
+    cacheUsage?.cachedInputTokens === undefined &&
+    (latestProviderTurn?.turnTokenUsage?.cachedInputTokens ?? 0) > 0 &&
+    latestProviderTurn?.completedAt
+  ) {
+    cacheHitAt = DateTime.formatIso(latestProviderTurn.completedAt);
+  }
+  const promptCache = promptCacheForShell(cacheUsage?.promptCacheExpiresAt, cacheHitAt);
   const providerSession =
     projection.providerSessions
       .filter((session) => session.providerInstanceId === projection.thread.providerInstanceId)
@@ -8529,8 +8536,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               json_extract(t.payload_json, '$.worktreePath') AS worktree_path,
               json_extract(cache_turn.payload_json, '$.tokenUsage.promptCacheExpiresAt')
                 AS prompt_cache_expires_at,
-              CASE WHEN json_extract(cache_turn.payload_json, '$.tokenUsage.cachedInputTokens') > 0
-                THEN json_extract(cache_turn.payload_json, '$.tokenUsage.updatedAt')
+              CASE
+                WHEN json_extract(cache_turn.payload_json, '$.tokenUsage.cachedInputTokens') > 0
+                  THEN json_extract(cache_turn.payload_json, '$.tokenUsage.updatedAt')
+                WHEN json_extract(cache_turn.payload_json, '$.tokenUsage.cachedInputTokens') IS NULL
+                  AND json_extract(cache_turn.payload_json, '$.turnTokenUsage.cachedInputTokens') > 0
+                  THEN cache_turn.completed_at
               END AS prompt_cache_hit_at,
               presented.run_id AS latest_run_id,
               presented.status AS latest_run_status,
