@@ -1270,6 +1270,8 @@ type ShellThreadRow = {
   readonly payload_json: string;
   readonly forked_from_run_source_thread_id: string | null;
   readonly worktree_path: string | null;
+  readonly prompt_cache_expires_at: string | null;
+  readonly prompt_cache_hit_at: string | null;
   readonly latest_run_id: string | null;
   readonly latest_run_status: string | null;
   readonly latest_run_requested_at: string | null;
@@ -1877,6 +1879,20 @@ const linkCardStillAsks = (
 export function threadShellFromProjection(
   projection: OrchestrationV2ThreadProjection,
 ): OrchestrationV2ThreadShell {
+  let latestProviderTurn: OrchestrationV2ThreadProjection["providerTurns"][number] | undefined;
+  for (const turn of projection.providerTurns) {
+    if (
+      turn.providerThreadId === projection.thread.activeProviderThreadId &&
+      (latestProviderTurn === undefined || turn.ordinal > latestProviderTurn.ordinal)
+    ) {
+      latestProviderTurn = turn;
+    }
+  }
+  const cacheUsage = latestProviderTurn?.tokenUsage;
+  const promptCache = promptCacheForShell(
+    cacheUsage?.promptCacheExpiresAt,
+    (cacheUsage?.cachedInputTokens ?? 0) > 0 ? cacheUsage?.updatedAt : undefined,
+  );
   const providerSession =
     projection.providerSessions
       .filter((session) => session.providerInstanceId === projection.thread.providerInstanceId)
@@ -1975,6 +1991,7 @@ export function threadShellFromProjection(
     lineage: projection.thread.lineage,
     forkedFrom: projection.thread.forkedFrom,
     activeProviderThreadId: projection.thread.activeProviderThreadId,
+    ...promptCache,
     ...(projection.thread.historyOrigin === undefined
       ? {}
       : { historyOrigin: projection.thread.historyOrigin }),
@@ -2129,6 +2146,7 @@ function isActivityRunForShell(
 
 type ShellThreadState = {
   readonly thread: OrchestrationV2ThreadProjection["thread"];
+  readonly promptCache: Pick<OrchestrationV2ThreadShell, "promptCache">;
   readonly latestRunId: RunId | null;
   readonly latestRunStatus: OrchestrationV2ShellThreadStatus;
   readonly latestRunRequestedAt: DateTime.Utc | null;
@@ -2266,6 +2284,15 @@ function visibleItemCountForShell(input: {
   );
 }
 
+function promptCacheForShell(
+  expiresAt: string | null | undefined,
+  hitAt: string | null | undefined,
+): Pick<OrchestrationV2ThreadShell, "promptCache"> {
+  if (expiresAt != null) return { promptCache: { expiresAt } };
+  if (hitAt != null) return { promptCache: { hitAt } };
+  return {};
+}
+
 function shellFromState(input: {
   readonly state: ShellThreadState;
   readonly visibleItemCount: number;
@@ -2296,6 +2323,7 @@ function shellFromState(input: {
     lineage: input.state.thread.lineage,
     forkedFrom: input.state.thread.forkedFrom,
     activeProviderThreadId: input.state.thread.activeProviderThreadId,
+    ...input.state.promptCache,
     ...(input.state.thread.historyOrigin === undefined
       ? {}
       : { historyOrigin: input.state.thread.historyOrigin }),
@@ -8499,6 +8527,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                 ELSE NULL
               END AS forked_from_run_source_thread_id,
               json_extract(t.payload_json, '$.worktreePath') AS worktree_path,
+              json_extract(cache_turn.payload_json, '$.tokenUsage.promptCacheExpiresAt')
+                AS prompt_cache_expires_at,
+              CASE WHEN json_extract(cache_turn.payload_json, '$.tokenUsage.cachedInputTokens') > 0
+                THEN json_extract(cache_turn.payload_json, '$.tokenUsage.updatedAt')
+              END AS prompt_cache_hit_at,
               presented.run_id AS latest_run_id,
               presented.status AS latest_run_status,
               presented.requested_at AS latest_run_requested_at,
@@ -8640,6 +8673,14 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                   AND plan.status = 'active'
               ) AS has_actionable_proposed_plan
             FROM orchestration_v2_projection_threads t
+            LEFT JOIN orchestration_v2_projection_provider_turns cache_turn
+              ON cache_turn.provider_turn_id = (
+                SELECT recent.provider_turn_id
+                FROM orchestration_v2_projection_provider_turns recent
+                WHERE recent.provider_thread_id = t.active_provider_thread_id
+                ORDER BY recent.ordinal DESC
+                LIMIT 1
+              )
             LEFT JOIN orchestration_v2_projection_runs active ON active.run_id = (
               SELECT r.run_id
               FROM orchestration_v2_projection_runs r
@@ -9302,6 +9343,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         ];
         return {
           thread,
+          promptCache: promptCacheForShell(row.prompt_cache_expires_at, row.prompt_cache_hit_at),
           latestRunId,
           latestRunStatus,
           latestRunRequestedAt,

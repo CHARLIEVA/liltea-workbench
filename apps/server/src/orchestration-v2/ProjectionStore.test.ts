@@ -4066,7 +4066,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
     "command reads skip finished leaf nodes of finished runs",
     () => commandReadsSkipSettledLeafNodes,
   );
-  it.effect("preserves stored provider usage when a terminal update omits it", () =>
+  it.effect("preserves provider usage and summarizes prompt cache", () =>
     Effect.gen(function* () {
       const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
       const now = yield* DateTime.now;
@@ -4080,11 +4080,13 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         inputTokens: 11_000,
         outputTokens: 1_000,
         updatedAt: "2026-08-29T12:00:00.000Z",
+        promptCacheExpiresAt: "2026-08-29T12:05:00.000Z",
       } as const;
       const replacementUsage = {
         usedTokens: 18_000,
         maxTokens: 200_000,
         inputTokens: 16_000,
+        cachedInputTokens: 4_000,
         outputTokens: 2_000,
         updatedAt: "2026-08-29T12:00:01.000Z",
       } as const;
@@ -4106,7 +4108,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           interactionMode: "default",
           branch: null,
           worktreePath: null,
-          activeProviderThreadId: null,
+          activeProviderThreadId: providerThreadId,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
           forkedFrom: null,
           createdAt: now,
@@ -4152,6 +4154,14 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       const reloaded = yield* projectionStore.getThreadProjection(threadId);
       assert.deepEqual(reloaded.providerTurns[0]?.tokenUsage, initialUsage);
       assert.strictEqual(reloaded.providerTurns[0]?.status, "completed");
+      const summarizeCache = Effect.gen(function* () {
+        const projection = yield* projectionStore.getThreadProjection(threadId);
+        const inMemory = ProjectionStore.threadShellFromProjection(projection).promptCache;
+        const stored = (yield* projectionStore.getThreadShell(threadId))?.promptCache;
+        assert.deepEqual(stored, inMemory);
+        return stored;
+      });
+      assert.deepEqual(yield* summarizeCache, { expiresAt: initialUsage.promptCacheExpiresAt });
 
       yield* projectionStore.apply({
         id: EventId.make("event:provider-usage-reload:replacement"),
@@ -4170,6 +4180,23 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
 
       const replaced = yield* projectionStore.getThreadProjection(threadId);
       assert.deepEqual(replaced.providerTurns[0]?.tokenUsage, replacementUsage);
+      assert.deepEqual(yield* summarizeCache, { hitAt: replacementUsage.updatedAt });
+
+      yield* projectionStore.apply({
+        id: EventId.make("event:provider-usage-reload:next"),
+        type: "provider-turn.updated",
+        threadId,
+        nodeId,
+        driver,
+        occurredAt: now,
+        payload: {
+          ...providerTurn,
+          id: ProviderTurnId.make("provider-turn:provider-usage-reload:next"),
+          ordinal: 2,
+          tokenUsage: { ...replacementUsage, cachedInputTokens: 0 },
+        },
+      });
+      assert.isUndefined(yield* summarizeCache);
     }),
   );
 

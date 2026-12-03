@@ -13018,5 +13018,9 @@
       "v": "v"
     },
     " weitere unter Verknüpfte Elemente"
-  ]
+  ],
+  "acd98b285ea6e467": "Cache · noch etwa {minutes} Min.",
+  "212eb332b0636c44": "Der Prompt-Cache läuft voraussichtlich um {time} ab.",
+  "dc55399296f5a378": "Cache-Treffer · {time}",
+  "d974f622bb0b1170": "Die zuletzt gemeldete Nutzung enthielt einen Prompt-Cache-Treffer. Die Ablaufzeit ist unbekannt."
 }

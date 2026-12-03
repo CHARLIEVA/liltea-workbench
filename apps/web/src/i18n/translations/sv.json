@@ -13025,5 +13025,9 @@
       "v": "v"
     },
     " till i Länkade objekt"
-  ]
+  ],
+  "acd98b285ea6e467": "Cache · cirka {minutes} min kvar",
+  "212eb332b0636c44": "Promptcachen beräknas upphöra att gälla kl. {time}.",
+  "dc55399296f5a378": "Cacheträff · {time}",
+  "d974f622bb0b1170": "Den senaste användningsrapporten innehöll en träff i promptcachen. Utgångstiden är okänd."
 }

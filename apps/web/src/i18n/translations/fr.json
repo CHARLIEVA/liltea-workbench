@@ -13018,5 +13018,9 @@
       "v": "v"
     },
     " de plus dans Éléments associés"
-  ]
+  ],
+  "acd98b285ea6e467": "Cache · environ {minutes} min restantes",
+  "212eb332b0636c44": "Le cache des invites devrait expirer à {time}.",
+  "dc55399296f5a378": "Cache utilisé · {time}",
+  "d974f622bb0b1170": "Le dernier relevé d’utilisation indique un accès au cache des invites. Son heure d’expiration est inconnue."
 }

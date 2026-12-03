@@ -13018,5 +13018,9 @@
       "v": "v"
     },
     " mais em Itens vinculados"
-  ]
+  ],
+  "acd98b285ea6e467": "Cache · cerca de {minutes} min restantes",
+  "212eb332b0636c44": "O cache de prompts deve expirar às {time}.",
+  "dc55399296f5a378": "Cache usado · {time}",
+  "d974f622bb0b1170": "O último relatório de uso registrou um acerto no cache de prompts. A hora de expiração é desconhecida."
 }

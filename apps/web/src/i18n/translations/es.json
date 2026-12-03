@@ -13013,5 +13013,9 @@
       "v": "v"
     },
     " más en Elementos vinculados"
-  ]
+  ],
+  "acd98b285ea6e467": "Caché · quedan unos {minutes} min",
+  "212eb332b0636c44": "Se estima que la caché de instrucciones vence a las {time}.",
+  "dc55399296f5a378": "Acierto de caché · {time}",
+  "d974f622bb0b1170": "El último informe de uso incluyó un acierto de caché de instrucciones. Se desconoce la hora de vencimiento."
 }

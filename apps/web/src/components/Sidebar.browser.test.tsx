@@ -14,7 +14,7 @@ import {
 } from "@t3tools/contracts";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, fakeTimers, render } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
@@ -34,6 +34,7 @@ import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
+import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
 
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
@@ -263,6 +264,79 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
     title: `Thread ${index}`,
   });
 }
+
+it("places each card's prompt cache immediately to the left of the activity time", async () => {
+  using stack = new DisposableStack();
+  vi.setSystemTime(Date.parse("2026-01-01T00:00:00.000Z"));
+  stack.defer(() => vi.useRealTimers());
+  const previousSettings = getClientSettings();
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+
+  const activeProject = project("Cache project");
+  const warm = {
+    ...threadShell(activeProject.id, 0),
+    promptCache: { expiresAt: "2026-01-01T00:23:00.000Z" },
+  };
+  const hit = {
+    ...threadShell(activeProject.id, 1),
+    updatedAt: "2025-12-31T23:57:00.000Z",
+    promptCache: { hitAt: "2025-12-31T23:57:00.000Z" },
+  };
+  const noCache = threadShell(activeProject.id, 2);
+  const threadRef = scopeThreadRef(activeProject.environmentId, warm.id);
+  vi.mocked(useNowMinute).mockReturnValue("2026-01-01T00:00");
+  vi.mocked(useProjects).mockReturnValue([activeProject]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([warm, hit, noCache]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: scopeProjectRef(activeProject.environmentId, activeProject.id),
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn().mockResolvedValue(null),
+    routeDraftId: null,
+    routeThreadRef: threadRef,
+  });
+  await using screen = await render(
+    <SharedTooltipProvider>
+      <SidebarProvider style={{ width: 264, height: 385, minHeight: 385 }}>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>
+    </SharedTooltipProvider>,
+  );
+  const [warmCard, hitCard, noCacheCard] = ["Thread 0", "Thread 1", "Thread 2"].map((title) =>
+    screen.getByTestId("sidebar-row-card").filter({ hasText: title }),
+  );
+  const warmStatus = warmCard!.getByTestId("sidebar-prompt-cache-status");
+  await expect.element(warmStatus).toHaveTextContent("23m");
+  const hitStatus = hitCard!.getByTestId("sidebar-prompt-cache-status");
+  await expect.element(hitStatus).toBeVisible();
+  expect(hitStatus.element().textContent).toBe("");
+  await expect
+    .element(noCacheCard!.getByTestId("sidebar-prompt-cache-status"))
+    .not.toBeInTheDocument();
+
+  const marker = warmStatus.element();
+  const markerBounds = marker.getBoundingClientRect();
+  const age = marker.nextElementSibling!;
+  const ageBounds = age.getBoundingClientRect();
+  expect(age.textContent).toContain("now");
+  expect(markerBounds.right).toBeLessThan(ageBounds.left);
+  expect(
+    Math.abs((markerBounds.top + markerBounds.bottom - ageBounds.top - ageBounds.bottom) / 2),
+  ).toBeLessThanOrEqual(1);
+
+  await warmStatus.hover();
+  await expect
+    .element(page.getByText("Prompt cache is estimated to expire at", { exact: false }))
+    .toBeVisible();
+  expect(marker.getAttribute("aria-describedby")).toBeTruthy();
+});
 
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads

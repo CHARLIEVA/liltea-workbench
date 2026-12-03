@@ -89,6 +89,7 @@ import {
   useEnvironmentScopeDenied,
 } from "../../state/session";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
+import { SidebarPromptCacheStatus } from "./SidebarPromptCacheStatus";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
@@ -1610,6 +1611,17 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             ) : (
               <span className="flex-1" />
             )}
+            {thread.promptCache !== undefined &&
+              !pendingSync &&
+              !topStatus &&
+              !sortable?.isDragging &&
+              props.sweepAction === null && (
+                <SidebarPromptCacheStatus
+                  cache={thread.promptCache}
+                  environmentId={thread.environmentId}
+                  timestampFormat={props.timestampFormat}
+                />
+              )}
             {sortable?.isDragging ? (
               dragDestination
             ) : (
