@@ -75,7 +75,8 @@ jobs:
           APPLE_TEAM_ID: ${{ vars.MACOS_APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          args=()
+          args=(--platform mac --arch arm64 --target dmg
+            --build-version "${RELEASE_TAG#v}" --output-dir "$RUNNER_TEMP/fork-release")
           if [[ "$SIGN_RELEASE" == true ]]; then
             : "${CSC_LINK:?Set MACOS_CSC_LINK for Developer ID signing}"
             : "${CSC_KEY_PASSWORD:?Set MACOS_CSC_KEY_PASSWORD}"
@@ -84,8 +85,7 @@ jobs:
             : "${APPLE_TEAM_ID:?Set MACOS_APPLE_TEAM_ID}"
             args+=(--signed)
           fi
-          vp run dist:desktop:artifact --platform mac --arch arm64 --target dmg \
-            --build-version "${RELEASE_TAG#v}" --output-dir "$RUNNER_TEMP/fork-release" "${args[@]}"
+          vp run dist:desktop:artifact "${args[@]}"
           bash .github/scripts/verify-fork-macos.sh "$RUNNER_TEMP/fork-release" "${RELEASE_TAG#v}" "$SIGN_RELEASE"
 
       - name: Smoke test the packaged app using a temporary profile
