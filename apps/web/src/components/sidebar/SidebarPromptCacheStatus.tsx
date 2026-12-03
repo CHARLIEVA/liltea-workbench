@@ -74,14 +74,13 @@ export function SidebarPromptCacheStatus({
           aria-label={label}
           data-testid="sidebar-prompt-cache-status"
           className={cn(
-            "inline-flex shrink-0 items-center gap-0.5 rounded text-xs tabular-nums",
+            "inline-flex shrink-0 items-center rounded",
             minutes === null ? "text-secondary-label" : "text-success-foreground",
           )}
         />
       }
     >
       <FlameIcon aria-hidden="true" className="size-3 shrink-0" />
-      {minutes !== null && <span aria-hidden>{minutes}m</span>}
     </SharedTooltipTrigger>
   );
 }

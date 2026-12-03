@@ -16,12 +16,13 @@ it("removes the countdown at the exact expiry before the next minute tick", asyn
     { router: false },
   );
   const status = screen.getByTestId("sidebar-prompt-cache-status");
-  await expect.element(status).toHaveTextContent("1m");
+  await expect.element(status).toHaveAccessibleName("Cache · about 1m left");
+  expect(status.element().textContent).toBe("");
   await act(() => vi.advanceTimersByTime(10_000));
   await expect.element(status).not.toBeInTheDocument();
 });
 
-it("shows an estimated countdown for 30 minutes, then keeps a gray hit marker", async () => {
+it("keeps the estimate off the row and turns the flame gray after 30 minutes", async () => {
   const now = Date.parse("2026-12-03T07:00:00.000Z");
   using _timers = fakeTimers({ now });
   await using screen = await render(
@@ -33,10 +34,11 @@ it("shows an estimated countdown for 30 minutes, then keeps a gray hit marker", 
     { router: false },
   );
   const status = screen.getByTestId("sidebar-prompt-cache-status");
-  await expect.element(status).toHaveTextContent("30m");
+  await expect.element(status).toHaveAccessibleName("Cache · about 30m left");
+  expect(status.element().textContent).toBe("");
   expect(status.element()).toHaveClass("text-success-foreground");
   await act(() => vi.advanceTimersByTime(30 * 60_000 - 1));
-  await expect.element(status).toHaveTextContent("1m");
+  await expect.element(status).toHaveAccessibleName("Cache · about 1m left");
   await act(() => vi.advanceTimersByTime(1));
   await expect.element(status).toBeVisible();
   expect(status.element().textContent).toBe("");

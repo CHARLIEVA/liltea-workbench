@@ -313,7 +313,8 @@ it("places each card's prompt cache immediately to the left of the activity time
     screen.getByTestId("sidebar-row-card").filter({ hasText: title }),
   );
   const warmStatus = warmCard!.getByTestId("sidebar-prompt-cache-status");
-  await expect.element(warmStatus).toHaveTextContent("23m");
+  await expect.element(warmStatus).toBeVisible();
+  expect(warmStatus.element().textContent).toBe("");
   const hitStatus = hitCard!.getByTestId("sidebar-prompt-cache-status");
   await expect.element(hitStatus).toBeVisible();
   expect(hitStatus.element().textContent).toBe("");
@@ -332,6 +333,7 @@ it("places each card's prompt cache immediately to the left of the activity time
   ).toBeLessThanOrEqual(1);
 
   await warmStatus.hover();
+  await expect.element(page.getByText("Cache · about 23m left", { exact: true })).toBeVisible();
   await expect
     .element(page.getByText("Prompt cache is estimated to expire at", { exact: false }))
     .toBeVisible();
