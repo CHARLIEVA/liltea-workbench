@@ -260,7 +260,7 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
+      const title = formatAppDisplayName({ baseName: "Liltea Workbench", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
   };
@@ -347,6 +347,9 @@ export default defineConfig(({ command }) => {
         configuredDesktopUpdateRepository,
       ),
       "import.meta.env.VITE_RELEASE_CHANNEL": JSON.stringify(configuredReleaseChannel),
+      "import.meta.env.APP_BRAND_NAME": JSON.stringify(
+        command === "build" ? "Liltea Workbench" : "",
+      ),
       "import.meta.env.APP_VERSION": JSON.stringify(configuredAppVersion),
     },
     resolve: {

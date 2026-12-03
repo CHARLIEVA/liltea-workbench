@@ -1,5 +1,10 @@
 import * as Option from "effect/Option";
 
+declare const __LILTEA_WORKBENCH__: boolean;
+
+export const IS_LILTEA_WORKBENCH =
+  typeof __LILTEA_WORKBENCH__ !== "undefined" && __LILTEA_WORKBENCH__;
+
 export type JoinPath = (first: string, ...segments: string[]) => string;
 
 function normalizeConfiguredBaseDir(t3Home: Option.Option<string>): Option.Option<string> {
@@ -16,7 +21,7 @@ export function resolveDesktopBaseDir(input: {
   readonly t3Home: Option.Option<string>;
 }): string {
   return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>
-    input.joinPath(input.homeDirectory, ".t3"),
+    input.joinPath(input.homeDirectory, IS_LILTEA_WORKBENCH ? ".liltea-workbench" : ".t3"),
   );
 }
 
